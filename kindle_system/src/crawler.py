@@ -195,13 +195,20 @@ async def _try_get_text(page, selector: str) -> str:
     return ""
 
 
+def _looks_like_points(text: str) -> bool:
+    """「+9 pt (1%)」のようなポイント表示。価格として読むと 9 円になるため価格から除く。"""
+    return bool(re.search(r"pt|ポイント", text, re.IGNORECASE))
+
+
 async def extract_sell_price(page, debug: bool = False) -> Optional[int]:
     """
     Kindle 本の販売価格を取得する。複数のセレクタパターンを優先順で試行。
     """
     # Kindle 価格セレクタの優先順リスト
     price_selectors = [
-        # Kindle 専用価格ブロック（最優先）
+        # 現行の Amazon の価格ブロック（支払う価格。2026-12 に旧セレクタが全て外れた）
+        "#apex_price .apex-pricetopay-value",
+        # Kindle 専用価格ブロック
         "#kindle-price",
         "#kindle_price",
         ".kindle-price",
@@ -222,7 +229,7 @@ async def extract_sell_price(page, debug: bool = False) -> Optional[int]:
 
     for sel in price_selectors:
         text = await _try_get_text(page, sel)
-        if text:
+        if text and not _looks_like_points(text):
             price = clean_price(text)
             if price and price > 0:
                 if debug:
@@ -235,6 +242,7 @@ async def extract_sell_price(page, debug: bool = False) -> Optional[int]:
             () => {
                 // Kindle 価格を持つ要素を広く探す
                 const candidates = [
+                    document.querySelector('#apex_price .apex-pricetopay-value'),
                     document.querySelector('#kindle-price'),
                     document.querySelector('#kindle_price'),
                     document.querySelector('.kindle-price'),
@@ -250,7 +258,7 @@ async def extract_sell_price(page, debug: bool = False) -> Optional[int]:
                 return null;
             }
         """)
-        if raw:
+        if raw and not _looks_like_points(raw):
             price = clean_price(raw)
             if price and price > 0:
                 if debug:
