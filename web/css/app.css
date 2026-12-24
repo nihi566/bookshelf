@@ -412,6 +412,8 @@ a.wl-main:hover .title { text-decoration: underline; }
 .wl-item:has(> .wl-more) .wl-main { padding-right: 44px; }
 .wl-more { margin: 0 0 0 56px; }
 .wl-more[open] { margin-top: 8px; }
+/* 閉じている間は高さを持たせない（開くボタンは行の右上に重ねてあり、残した高さと枠線が行の区切り線を二重にしていた） */
+.wl-more:not([open]) { height: 0; margin: 0; padding: 0; border: 0; overflow: visible; }
 .wl-more > summary { position: absolute; top: 8px; right: 0; justify-content: center; width: 44px; min-height: 44px; border-radius: 10px; font-weight: normal; font-size: 1.1rem; color: var(--ink-2); }
 .wl-more > summary::after { content: none; }
 .wl-more[open] > summary { background: var(--surface-2); color: var(--ink); }
