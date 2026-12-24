@@ -3,22 +3,19 @@
 import { html, raw } from '../html.js';
 import { canSendMarks, companion, download } from '../services.js';
 import { bookSpine, toast } from '../ui.js';
-import { applyImportedMarks, bookmeterUrl, browserStore, cleanupSyncedMarks, collectMarks, detailFilterCount, filterWishlist, formatPrice, inShelf, KEYS, labelCounts, loadMarks, marksFile, memoryStore, openWishlistFilters, pageWishlist, parseMarksFile, priceChange, priceMarkCounts, PRICE_MARK_LABELS, priceStopReason, priceSparkline, priceTotal, readingCounts, readingLookup, saveMarks, shelfChipHidden, shelfCounts, TAG_FILTER_LABELS, TAG_LABELS, tagCounts, toggleMark, WISHLIST_PAGE_SIZE } from '../../core/wishlist.js';
+import { applyImportedMarks, bookmeterUrl, browserStore, cleanupSyncedMarks, collectMarks, detailFilterCount, filterWishlist, formatPrice, inShelf, KEYS, labelCounts, loadMarks, marksFile, memoryStore, openWishlistFilters, pageWishlist, parseMarksFile, priceChange, priceMarkCounts, PRICE_MARK_LABELS, priceStopReason, priceSparkline, priceTotal, readingLookup, saveMarks, shelfChipHidden, shelfCounts, TAG_FILTER_LABELS, TAG_LABELS, tagCounts, toggleMark, WISHLIST_PAGE_SIZE } from '../../core/wishlist.js';
 import { listBooks } from '../../core/model.js';
 import { isoDate } from '../../core/text.js';
 import { cachedWishlist, FEED_URL, FEED_WANTED_URL, loadWishlist } from '../wishlist-data.js';
 
 const SORTS = { default: '標準（書名）', 'price-asc': '価格が安い順', 'price-desc': '価格が高い順', 'price-drop': '値下がり額が大きい順', 'scraped-desc': 'スクレイピングの最新順', rating: '評価が高い順' };
-const SHELVES = { all: 'すべて', kindle: 'Kindle', bookmeter: '読書メーター', purchased: '購入済み' };
+const SHELVES = { all: 'すべて', kindle: 'Kindle', bookmeter: '読書メーター' };
 // 検索・価格の欄の入力が止まってから描き直すまでの時間（ミリ秒）
 const TYPING_DEBOUNCE_MS = 180;
 // 読み込み中は一覧の行の骨組みを出し、文字だけの表示から一覧に変わるときの画面のずれを小さくする（NIH-415）。
 // 文字は読み上げ向けに残し、骨組みは読み上げない
 const LOADING_HTML = `<p class="loading wl-loading" role="status">欲しい本を読み込み中…</p><ul class="wl-list wl-skeleton" aria-hidden="true">${'<li class="wl-item"><span class="wl-cover"></span><span class="wl-skel-lines"><span></span><span></span><span></span></span></li>'.repeat(4)}</ul>`;
 const shelfLabel = (shelf, n) => `${SHELVES[shelf]} ${n}`;
-// 購入済みの内訳（本棚の線の有無で分ける）
-const READINGS = { all: 'すべて', unread: 'まだ線が無い', reading: '読書中' };
-const readingLabel = (reading, n) => `${READINGS[reading]} ${n}`;
 
 // localStorage に保存できないブラウザ用。画面を移っても付けたタグが残るよう 1 つだけ持ち、
 // canStore: false のままにして「閉じる前に書き出して」の案内と公開データとの差の書き出しを使う（旧画面と同じ）
@@ -54,7 +51,7 @@ export const wishlist = {
     const q = ctx?.query?.get('q') || '';
     const ku = ctx?.query?.get('ku') === '1';
     const price = ctx?.query?.get('price') || 'all';
-    const shelf = ctx?.query?.get('shelf') || 'all'; // おすすめの「購入済み」からは shelf=purchased
+    const shelf = 'all'; // 購入済みの本は #/purchased に置く
     ({ filters, normal: normalFilters } = openWishlistFilters(filters, normalFilters, { q, ku, price, shelf, refresh: Boolean(ctx?.refresh) }));
     if (!ctx?.refresh) shown = WISHLIST_PAGE_SIZE;
     const show = (w) => {
@@ -109,7 +106,6 @@ function mountList(root, body, items, store, lastScraped) {
   body.innerHTML = String(html`
     <p class="small muted">価格の最終取得: ${lastScrapedText(lastScraped)}</p>
     <div class="chips" role="group" aria-label="表示する分類">${Object.entries(SHELVES).map(([k, label]) => html`<button type="button" class="chip" data-wl-shelf="${k}" aria-pressed="${String(filters.shelf === k)}" ${shelfChipHidden(k, shelfCount[k], filters.shelf) ? 'hidden' : ''}>${shelfLabel(k, shelfCount[k])}</button>`)}</div>
-    <div class="chips" role="group" aria-label="購入済みの内訳" id="wl-reading" ${filters.shelf === 'purchased' ? '' : 'hidden'}>${Object.keys(READINGS).map((k) => html`<button type="button" class="chip" data-wl-reading="${k}" aria-pressed="${String(filters.reading === k)}"></button>`)}</div>
     <div class="search-box wl-search" role="search"><input type="search" id="wl-q" value="${filters.q}" placeholder="書名・出版社（レーベル）・ASIN で絞り込む" aria-label="書名・出版社（レーベル）・ASIN で絞り込む（空白で区切ると全部を含むもの）" autocomplete="off"></div>
     <div class="chips wl-quick"><button type="button" class="chip" id="wl-drop" aria-pressed="${String(filters.price === 'drop')}">値下がりした</button></div>
     <details class="wl-filters" id="wl-filters"><summary id="wl-filters-summary">詳しい条件</summary>
@@ -188,14 +184,11 @@ function mountList(root, body, items, store, lastScraped) {
       b.textContent = shelfLabel(b.dataset.wlShelf, shelves[b.dataset.wlShelf]);
       b.hidden = shelfChipHidden(b.dataset.wlShelf, shelves[b.dataset.wlShelf], filters.shelf);
     }
-    const readings = readingCounts(items);
-    for (const b of body.querySelectorAll('[data-wl-reading]')) b.textContent = readingLabel(b.dataset.wlReading, readings[b.dataset.wlReading]);
-    $('wl-reading').hidden = filters.shelf !== 'purchased';
     $('wl-price-error').hidden = !r.priceRangeInvalid;
     // 折りたたんでいても、効いている「詳しい条件」があると分かるように見出しに数を出す（NIH-406）
     const detail = detailFilterCount(filters);
     $('wl-filters-summary').textContent = detail ? `詳しい条件（${detail} 件を指定中）` : '詳しい条件';
-    $('wl-reset').hidden = !((filters.shelf === 'purchased' && filters.reading !== 'all') || filters.q.trim() || filters.ku || filters.min !== '' || filters.max !== '' || filters.tag !== 'all' || filters.kind !== 'all' || filters.label || filters.price !== 'all' || filters.sort !== 'default');
+    $('wl-reset').hidden = !(filters.q.trim() || filters.ku || filters.min !== '' || filters.max !== '' || filters.tag !== 'all' || filters.kind !== 'all' || filters.label || filters.price !== 'all' || filters.sort !== 'default');
     $('wl-empty').hidden = r.items.length !== 0;
     list.innerHTML = String(html`${showPaging(inCurrentShelf.length).visible.map(row)}`);
     renderSummary();
@@ -270,11 +263,6 @@ function mountList(root, body, items, store, lastScraped) {
       setPressed('data-wl-shelf', filters.shelf);
       return refilter();
     }
-    if (btn.dataset.wlReading) {
-      filters.reading = btn.dataset.wlReading;
-      setPressed('data-wl-reading', filters.reading);
-      return refilter();
-    }
     if (btn.dataset.wlKindFilter) {
       filters.kind = btn.dataset.wlKindFilter;
       saveFilter(KEYS.kindFilter, filters.kind === 'all' ? null : filters.kind);
@@ -285,7 +273,6 @@ function mountList(root, body, items, store, lastScraped) {
     if (btn.id === 'wl-reset' || btn.id === 'wl-empty-reset') {
       clearTimeout(typingTimer); // 入力の待ちが残っていると、クリアの後にもう一度描き直してフォーカスが外れる
       Object.assign(filters, { reading: 'all', q: '', sort: 'default', ku: false, min: '', max: '', tag: 'all', kind: 'all', label: '', price: 'all' });
-      setPressed('data-wl-reading', 'all');
       saveFilter(KEYS.tagFilter, null);
       saveFilter(KEYS.kindFilter, null);
       $('wl-q').value = $('wl-min').value = $('wl-max').value = '';
