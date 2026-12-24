@@ -402,7 +402,7 @@ function sparkline(book) {
   const W = 120;
   const H = 28;
   const s = priceSparkline(book.history, { width: W, height: H, pad: 3 });
-  if (!s) return '';
+  if (!s || s.max === s.min) return ''; // 価格が動いていない本の平らな線は情報にならない
   const yen = (n) => `¥${n.toLocaleString('ja-JP')}`;
   const trend = s.last < s.first ? 'down' : s.last > s.first ? 'up' : '';
   const points = s.points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
@@ -459,7 +459,7 @@ function tagBadge(marks, value) {
 function itemRow({ book, marks, reading }, open = false) {
   const cover = bookSpine(book, 'wl-cover');
   const value = parseInt(marks.rating, 10) || 0;
-  const text = html`<span class="grow"><span class="title">${book.title}</span><span class="meta"><span class="${book.price === null ? '' : 'wl-now'}">${formatPrice(book)}</span>${changeBadges(book, marks)}${book.ku ? html` <span class="badge ku">KU</span>` : ''}${tagBadge(marks, value)}${readingBadge({ book, marks, reading })}</span>${sparkline(book)}</span>`;
+  const text = html`<span class="grow"><span class="title">${book.title}</span><span class="meta">${book.ku ? html`<span class="badge ku">KU</span>` : ''}${tagBadge(marks, value)}${readingBadge({ book, marks, reading })}</span>${sparkline(book)}</span><span class="wl-price-col"><span class="${book.price === null ? 'wl-none' : 'wl-now'}" title="${book.price === null ? formatPrice(book) : ''}">${book.price === null ? (book.ku ? '読み放題' : '未取得') : formatPrice(book)}</span>${changeBadges(book, marks)}</span>`;
   const marksBlock = book.asin
     ? html`<div class="wl-marks">
         <span class="chips" role="group" aria-label="タグ">${Object.entries(TAG_LABELS).map(([k, label]) => html`<button type="button" class="chip wl-tag" data-tag="${k}" aria-pressed="${String(marks.tag === k)}">${label}</button>`)}</span>
