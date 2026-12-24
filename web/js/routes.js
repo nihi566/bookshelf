@@ -16,6 +16,7 @@ import { askView } from './views/ask.js';
 import { outlineNewView, outlineView, outlinesView } from './views/outlines.js';
 import { importView, kindleSyncBlock, settingsView } from './views/settings.js';
 import { wishlist } from './views/wishlist.js';
+import { purchased } from './views/purchased.js';
 import { records } from './views/records.js';
 import { thoughtsView } from './views/thoughts.js';
 
@@ -73,6 +74,8 @@ export const ROUTES = [
   [/^\/books$/, books, 'books', '読んだ本'],
   [/^\/book\/(?<id>[\w-]+)$/, book, 'books'],
   [/^\/wishlist$/, wishlist, 'price', '価格チェック'],
+  // 購入済みの本（価格チェックの一覧には出さず、ここに置く。入口は読んだ本）
+  [/^\/purchased$/, purchased, 'books', '購入済みの本'],
   // 全ての点の一覧（点の専用ページ。言葉・意味で探せる）。入口はホームの点の数・読んだ本・知識の画面
   [/^\/search$/, search, 'books', '全ての点'],
   [/^\/records$/, records, 'records', '読書記録'],

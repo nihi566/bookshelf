@@ -37,6 +37,7 @@ const SHELL = [
   'js/views/outlines.js',
   'js/outline-actions.js',
   'js/views/wishlist.js',
+  'js/views/purchased.js',
   'js/wishlist-data.js',
   'core/model.js',
   'core/collections.js',
