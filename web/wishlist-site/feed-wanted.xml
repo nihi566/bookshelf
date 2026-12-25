@@ -4,10 +4,28 @@
  <title>欲しい本（読みたい本・希望価格・¥300 以上の値下がり）</title>
  <link rel="self" href="https://nihi566.github.io/book-highlights/wishlist-site/feed-wanted.xml" />
  <link rel="alternate" href="https://nihi566.github.io/book-highlights/wishlist-site/" />
- <updated>2026-12-25T03:46:00+09:00</updated>
+ <updated>2026-12-26T03:37:33+09:00</updated>
  <author>
   <name>kindle_system</name>
  </author>
+ <entry>
+  <id>https://nihi566.github.io/book-highlights/wishlist-site/feed-wanted.xml#drop:B07TYF38B4:2026-12-26T03:37:33.726675</id>
+  <title>値下がり ¥1,359 → ¥709: 日本社会のしくみ　雇用・教育・福祉の歴史社会学 (講談社現代新書)</title>
+  <updated>2026-12-26T03:37:33+09:00</updated>
+  <link rel="alternate" href="https://www.amazon.co.jp/dp/B07TYF38B4" />
+ </entry>
+ <entry>
+  <id>https://nihi566.github.io/book-highlights/wishlist-site/feed-wanted.xml#drop:B0CHF1QM5D:2026-12-26T03:36:39.482496</id>
+  <title>値下がり（過去最安値） ¥2,265 → ¥1,416: 訂正可能性の哲学</title>
+  <updated>2026-12-26T03:36:39+09:00</updated>
+  <link rel="alternate" href="https://www.amazon.co.jp/dp/B0CHF1QM5D" />
+ </entry>
+ <entry>
+  <id>https://nihi566.github.io/book-highlights/wishlist-site/feed-wanted.xml#drop:B00DZJ5BR0:2026-12-26T03:30:39.513351</id>
+  <title>値下がり（過去最安値） ¥447 → ¥126: ドラッカーと松下幸之助 (ＰＨＰビジネス新書)</title>
+  <updated>2026-12-26T03:30:39+09:00</updated>
+  <link rel="alternate" href="https://www.amazon.co.jp/dp/B00DZJ5BR0" />
+ </entry>
  <entry>
   <id>https://nihi566.github.io/book-highlights/wishlist-site/feed-wanted.xml#drop:B0CLC2QG34:2026-12-25T03:46:00.498522</id>
   <title>値下がり ¥1,646 → ¥871: 根っからの悪人っているの？: 被害と加害のあいだ (シリーズ「あいだで考える」)</title>
@@ -153,12 +171,6 @@
   <link rel="alternate" href="https://www.amazon.co.jp/dp/B0CVNBNWJK" />
  </entry>
  <entry>
-  <id>https://nihi566.github.io/book-highlights/wishlist-site/feed-wanted.xml#drop:B07WSM9RWZ:2026-12-25T03:28:22.910484</id>
-  <title>値下がり（過去最安値） ¥1,744 → ¥439: 奇書の世界史　歴史を動かす“ヤバい書物”の物語</title>
-  <updated>2026-12-25T03:28:22+09:00</updated>
-  <link rel="alternate" href="https://www.amazon.co.jp/dp/B07WSM9RWZ" />
- </entry>
- <entry>
   <id>https://nihi566.github.io/book-highlights/wishlist-site/feed-wanted.xml#drop:B00K7YJTO2:2026-12-25T03:28:20.761856</id>
   <title>値下がり ¥1,066 → ¥550: アンネの日記　増補新訂版</title>
   <updated>2026-12-25T03:28:20+09:00</updated>
@@ -295,17 +307,5 @@
   <title>値下がり（過去最安値） ¥2,450 → ¥1,361: 太陽を創った少年　僕はガレージの物理学者 (早川書房)</title>
   <updated>2026-12-25T03:15:57+09:00</updated>
   <link rel="alternate" href="https://www.amazon.co.jp/dp/B07D8RZR77" />
- </entry>
- <entry>
-  <id>https://nihi566.github.io/book-highlights/wishlist-site/feed-wanted.xml#drop:B09RZXVV5D:2026-12-25T03:15:51.869147</id>
-  <title>値下がり（過去最安値） ¥1,274 → ¥708: 言語が違えば、世界も違って見えるわけ (ハヤカワ文庫NF)</title>
-  <updated>2026-12-25T03:15:51+09:00</updated>
-  <link rel="alternate" href="https://www.amazon.co.jp/dp/B09RZXVV5D" />
- </entry>
- <entry>
-  <id>https://nihi566.github.io/book-highlights/wishlist-site/feed-wanted.xml#drop:B0FFFLRWWJ:2026-12-25T03:15:47.908813</id>
-  <title>値下がり（過去最安値） ¥1,372 → ¥762: 脳は世界をどう見ているのか (ハヤカワ文庫NF)</title>
-  <updated>2026-12-25T03:15:47+09:00</updated>
-  <link rel="alternate" href="https://www.amazon.co.jp/dp/B0FFFLRWWJ" />
  </entry>
 </feed>
