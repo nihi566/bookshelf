@@ -38,7 +38,7 @@ function dateTimeText(iso) {
 
 export const wishlist = {
   render() {
-    return html`<div class="page-head"><div><h1>価格チェック</h1><div class="sub" id="wl-sub">スクレイピングした本の価格</div></div></div>
+    return html`<div class="page-head"><div><h1>価格チェック</h1><div class="sub" id="wl-sub">欲しい本の値段を自動で調べた結果</div></div></div>
       <div id="wl-body">${raw(LOADING_HTML)}</div>`;
   },
   mount(root, ctx) {
@@ -110,7 +110,7 @@ function mountList(root, body, items, store, lastScraped) {
   // レーベルの選択肢は全部の本から作る（分類を変えても選択肢は消さず、件数だけ描き直す）
   const labels = labelCounts(items).map(([label]) => label);
   if (filters.label && !labels.includes(filters.label)) filters.label = '';
-  root.querySelector('#wl-sub').textContent = `スクレイピングした本の価格 ${items.length} 冊`;
+  root.querySelector('#wl-sub').textContent = `欲しい本の値段を自動で調べた結果（${items.length} 冊）`;
   body.innerHTML = String(html`
     <p class="small muted">価格の最終取得: ${lastScrapedText(lastScraped)}</p>
     <div class="chips" role="group" aria-label="表示する分類">${Object.entries(SHELVES).map(([k, label]) => html`<button type="button" class="chip" data-wl-shelf="${k}" aria-pressed="${String(filters.shelf === k)}" ${shelfChipHidden(k, shelfCount[k], filters.shelf) ? 'hidden' : ''}>${shelfLabel(k, shelfCount[k])}</button>`)}</div>
@@ -439,8 +439,9 @@ function changeBadges(book, marks) {
   const d = new Date(c.changedAt ?? NaN); // null を渡すと 1970/1/1 になる
   const when = Number.isNaN(d.getTime()) ? '' : `（${d.getMonth() + 1}/${d.getDate()}）`;
   const amount = `¥${Math.abs(c.diff).toLocaleString('ja-JP')}`;
+  const before = c.diff !== 0 && book.price !== null ? html`<span class="wl-was">元 ¥${(book.price - c.diff).toLocaleString('ja-JP')}</span>` : '';
   // 色だけで区別しないよう、矢印と文字でも上げ下げを示す（NIH-407）
-  const moved = c.diff === 0 ? '' : html` <span class="badge ${c.diff < 0 ? 'down' : 'up'}">${c.diff < 0 ? '↓' : '↑'} ${amount} ${c.diff < 0 ? '値下がり' : '値上がり'}${when}</span>`;
+  const moved = c.diff === 0 ? '' : html`${before} <span class="badge ${c.diff < 0 ? 'down' : 'up'}">${c.diff < 0 ? '↓' : '↑'} ${amount} ${c.diff < 0 ? '値下がり' : '値上がり'}${when}</span>`;
   return html`${moved}${c.lowest ? html` <span class="badge down">最安値</span>` : ''}`;
 }
 
@@ -466,7 +467,7 @@ function historyBlock(book) {
   const rows = [...book.history].sort((a, b) => b.at.localeCompare(a.at));
   const value = (r) => (r.ku ? 'Kindle Unlimited 対象' : r.price === null ? '取得できず' : `¥${r.price.toLocaleString('ja-JP')}`);
   return html`<details class="wl-history">
-    <summary>スクレイピングの履歴（${rows.length} 回・最終 ${dateTimeText(rows[0].at)}）</summary>
+    <summary>値段を調べた記録（${rows.length} 回・最終 ${dateTimeText(rows[0].at)}）</summary>
     <table><thead><tr><th scope="col">取得日時</th><th scope="col">価格</th></tr></thead>
       <tbody>${rows.map((r) => html`<tr><td>${dateTimeText(r.at)}</td><td>${value(r)}</td></tr>`)}</tbody></table>
   </details>`;
@@ -486,7 +487,7 @@ function stoppedNote(item) {
   const reason = priceStopReason(item);
   if (!reason) return '';
   const at = isoDate(item.book.scrapedAt);
-  return html`<p class="small muted wl-stopped">${STOP_LABELS[reason]}のため、価格の更新を止めています${at ? `（最終取得: ${at}）` : ''}</p>`;
+  return html`<p class="small muted wl-stopped">${STOP_LABELS[reason]}のため、値段を調べるのをやめています${at ? `（最終取得: ${at}）` : ''}</p>`;
 }
 
 // 読書メーターから来た本は、読書メーターの本のページ（他の人の感想・登録数）を開ける
@@ -525,6 +526,6 @@ function itemRow({ book, marks, reading }, open = false) {
   return html`<li class="wl-item" data-asin="${book.asin}">
     ${book.asin ? html`<a class="wl-main" href="https://www.amazon.co.jp/dp/${book.asin}" target="_blank" rel="noopener noreferrer" aria-label="${book.title}（Amazon で開く）">${cover}${text}</a>` : html`<div class="wl-main">${cover}${text}</div>`}
     ${stoppedNote({ book, marks })}
-    ${String(inner).trim() ? html`<details class="wl-more" ${open ? 'open' : ''}><summary aria-label="${book.title} のタグ・履歴" title="タグ・履歴">…</summary>${inner}</details>` : ''}
+    ${String(inner).trim() ? html`<details class="wl-more" ${open ? 'open' : ''}><summary aria-label="${book.title} のタグ・履歴" title="タグ・履歴">印・履歴</summary>${inner}</details>` : ''}
   </li>`;
 }
