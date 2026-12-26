@@ -1,6 +1,6 @@
 // 価格チェック（本の画面とは別のアプリ）のサービスワーカー。本の画面（../sw.js）とは別のキャッシュ名で持つ。
 // ネットワーク優先（更新をすぐ反映）で、つながらないときだけキャッシュを使う。開いたファイルは自動でキャッシュに入る。
-const CACHE = 'price-v2';
+const CACHE = 'price-v3';
 const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest', '../css/app.css', '../icons/icon.svg', '../js/views/wishlist.js', '../js/wishlist-data.js', '../core/wishlist.js'];
 
 self.addEventListener('install', (e) => {
