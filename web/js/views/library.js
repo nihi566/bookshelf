@@ -118,11 +118,11 @@ function renderHomeWishlist(box) {
       const store = browserStore();
       const s = wishlistSummary(w.books.map((book) => ({ book, marks: loadMarks(book, store) })));
       box.innerHTML = String(html`<section class="home-wishlist">
-          <div class="section"><h2>欲しい本</h2><a class="small" href="#/wishlist">欲しい本へ</a></div>
+          <div class="section"><h2>欲しい本</h2><a class="small" href="price/index.html#/wishlist">欲しい本へ</a></div>
           <p class="small muted">欲しい本 ${s.total} 冊${s.kuCount ? ` ・ Kindle Unlimited 対象 ${s.kuCount} 冊` : ''}</p>
           ${s.picks.length ? html`<ul class="book-list">${s.picks.map(wishlistHitRow)}</ul>` : ''}
-          ${s.kuCount ? html`<a class="small" href="#/wishlist?ku=1">Kindle Unlimited 対象をすべて見る（${s.kuCount} 冊）</a>` : ''}
-          ${s.dropCount ? html`<p class="small"><a href="#/wishlist?price=drop">値下がりした ${s.dropCount} 冊を見る</a></p>` : ''}
+          ${s.kuCount ? html`<a class="small" href="price/index.html#/wishlist?ku=1">Kindle Unlimited 対象をすべて見る（${s.kuCount} 冊）</a>` : ''}
+          ${s.dropCount ? html`<p class="small"><a href="price/index.html#/wishlist?price=drop">値下がりした ${s.dropCount} 冊を見る</a></p>` : ''}
         </section>`);
     })
     .catch(() => {
@@ -388,7 +388,7 @@ function renderWishlistHits(root, q) {
       const store = browserStore();
       const hits = searchWishlist(w.books, words).filter((book) => inShelf({ book, marks: loadMarks(book, store) }, 'all'));
       box.innerHTML = hits.length
-        ? String(html`<section class="wishlist-hits"><div class="section"><h2>欲しい本</h2><a class="small" href="#/wishlist?q=${encodeURIComponent(words)}">欲しい本で見る（${hits.length} 件）</a></div>
+        ? String(html`<section class="wishlist-hits"><div class="section"><h2>欲しい本</h2><a class="small" href="price/index.html#/wishlist?q=${encodeURIComponent(words)}">欲しい本で見る（${hits.length} 件）</a></div>
             <ul class="book-list">${hits.slice(0, 5).map(wishlistHitRow)}</ul></section>`)
         : '';
     })
@@ -402,5 +402,5 @@ function wishlistHitRow(b) {
     <span class="grow"><span class="title">${b.title}</span><span class="meta">${formatPrice(b)}</span></span>`;
   return b.asin
     ? html`<li><a class="book-item" href="https://www.amazon.co.jp/dp/${b.asin}" target="_blank" rel="noopener noreferrer" aria-label="${b.title}（Amazon で開く）">${inner}</a></li>`
-    : html`<li><a class="book-item" href="#/wishlist?q=${encodeURIComponent(b.title)}">${inner}</a></li>`;
+    : html`<li><a class="book-item" href="price/index.html#/wishlist?q=${encodeURIComponent(b.title)}">${inner}</a></li>`;
 }

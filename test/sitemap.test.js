@@ -20,28 +20,25 @@ test('NIH-296: fixedPath はルートの正規表現から開ける URL を取�
   assert.equal(fixedPath(/^\/knowledge\/history\/(?<id>[0-9TZ]+)$/), null);
 });
 
-test('NIH-296: siteMap は読書メモ（下のタブの順）と価格に分け、値を含まない画面をすべて並べる', async () => {
+test('NIH-296: siteMap は下のタブの順に分け、値を含まない画面をすべて並べる', async () => {
   const { ROUTES, fixedPath, siteMap } = await import('../web/js/routes.js');
   const map = siteMap();
-  assert.deepEqual(map.map((g) => g.axis), ['memo', 'memo', 'memo', 'memo', 'memo', 'memo', 'price']);
-  assert.deepEqual(map.map((g) => g.title), ['ホーム', '読んだ本', '★', '知識', '読書記録', '設定', '価格']);
+  assert.deepEqual(map.map((g) => g.title), ['ホーム', '読んだ本', '★', '知識', '読書記録', '設定']);
   const hrefs = map.flatMap((g) => g.pages.map((p) => p.href));
   const expected = ROUTES.map(([re]) => fixedPath(re)).filter((p) => p !== null).map((p) => `#${p}`);
   assert.deepEqual([...hrefs].sort(), [...expected].sort(), 'すべての固定の画面が 1 回ずつ出る');
   const knowledge = map.find((g) => g.title === '知識').pages.map((p) => p.name);
   for (const n of ['線(グループ)', '面', '立体', '永久ノート', '遠いつながり', '問いかける', '文章の骨組み']) assert.ok(knowledge.includes(n), n);
-  assert.deepEqual(map.find((g) => g.axis === 'price').pages, [{ href: '#/wishlist', name: '価格チェック' }]);
 });
 
-test('NIH-296: 「すべての画面」は #/sitemap で開け、設定のタブに属し、読書メモと価格の見出しでリンクを並べる', async () => {
+test('NIH-296: 「すべての画面」は #/sitemap で開け、設定のタブに属し、リンクを並べる（価格は別アプリなので出さない）', async () => {
   const { matchRoute } = await import('../web/js/routes.js');
   const m = matchRoute('/sitemap');
   assert.equal(m.notFound, undefined);
   assert.equal(m.tab, 'settings');
   const out = String(m.view.render({ state: st(emptyLibrary()) }));
   assert.match(out, /<h1>すべての画面<\/h1>/);
-  assert.match(out, /<h2>本<\/h2>/);
-  assert.match(out, /<h2>価格<\/h2>/);
+  assert.match(out, /<h1>すべての画面<\/h1>/);
   assert.match(out, /<a class="row spread" href="#\/knowledge\/far"><b>遠いつながり<\/b>/);
   assert.match(out, /<a class="row spread" href="#\/trash"><b>削除した点<\/b>/);
   assert.doesNotMatch(out, /href="#\/book\//, '値を含む画面は並べない');

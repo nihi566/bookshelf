@@ -9,11 +9,11 @@ import { emptyLibrary } from '../web/core/model.js';
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
 const index = readFileSync(join(WEB, 'index.html'), 'utf8');
 
-test('NIH-286: 価格チェックの画面は価格の軸、それ以外（知らない URL を含む）は読書メモの軸', async () => {
+test('価格チェックは本の画面から分離した: ルートに無く、知らない URL と同じ案内つきのホームになる', async () => {
   const { matchRoute } = await import('../web/js/routes.js');
-  assert.equal(matchRoute('/wishlist').axis, 'price');
-  for (const p of ['/', '/books', '/book/b-1', '/stars', '/knowledge', '/records', '/settings', '/no-such-page']) {
-    assert.equal(matchRoute(p).axis, 'memo', p);
+  assert.equal(matchRoute('/wishlist').notFound, '/wishlist');
+  for (const p of ['/', '/books', '/book/b-1', '/stars', '/knowledge', '/records', '/settings', '/purchased']) {
+    assert.equal(matchRoute(p).notFound, undefined, p);
   }
 });
 
@@ -22,33 +22,28 @@ test('NIH-286: ★の画面は下のタブの★が選ばれた状態になる',
   assert.equal(matchRoute('/stars').tab, 'stars');
 });
 
-test('NIH-286: 軸ごとに最後に開いた画面を覚え、まだ開いていない軸は軸の入口へ', async () => {
-  const { AXIS_HOME, matchRoute, rememberAxisHash } = await import('../web/js/routes.js');
-  assert.deepEqual(AXIS_HOME, { memo: '#/', price: '#/wishlist' });
-  const a = rememberAxisHash(AXIS_HOME, matchRoute('/book/b-1'), '#/book/b-1');
-  assert.deepEqual(a, { memo: '#/book/b-1', price: '#/wishlist' });
-  const b = rememberAxisHash(a, matchRoute('/wishlist'), '#/wishlist?ku=1');
-  assert.deepEqual(b, { memo: '#/book/b-1', price: '#/wishlist?ku=1' }, '価格へ移っても読書メモで見ていた画面は残る');
-  assert.deepEqual(a, { memo: '#/book/b-1', price: '#/wishlist' }, '元の値は書き換えない');
-  assert.equal(rememberAxisHash(AXIS_HOME, matchRoute('/'), '').memo, '#/', '空の hash はホーム');
-});
-
-test('NIH-286: どのルートにも合わない URL は覚えず、読書メモへ戻すと前の画面に戻る', async () => {
-  const { AXIS_HOME, matchRoute, rememberAxisHash } = await import('../web/js/routes.js');
-  const a = rememberAxisHash(AXIS_HOME, matchRoute('/stars'), '#/stars');
-  assert.equal(rememberAxisHash(a, matchRoute('/typo'), '#/typo'), a);
-});
-
-test('NIH-286: 上のバーに「読書メモ」「価格」の切り替えがあり、メモの入口も残る', () => {
+test('価格チェックは本の画面から分離した: 上のバーに「本 / 価格」の切り替えは無く、メモの入口は残る', () => {
   const header = index.match(/<header class="topbar">([\s\S]*?)<\/header>/)[1];
-  const axis = header.match(/<nav class="axis-switch" aria-label="([^"]+)">([\s\S]*?)<\/nav>/);
-  assert.ok(axis, '上のバー（どの画面にも出る）にある');
-  assert.match(axis[2], /<a href="#\/" data-axis="memo">[\s\S]*?本[\s\S]*?<\/a>/);
-  assert.match(axis[2], /<a href="#\/wishlist" data-axis="price">[\s\S]*?価格[\s\S]*?<\/a>/);
+  assert.doesNotMatch(header, /axis-switch|data-axis/);
+  assert.doesNotMatch(header, /#\/wishlist/);
   assert.match(header, /data-action="new-thought"/);
 });
 
-test('NIH-286: 下のタブは読書メモの軸の 6 つ（ホーム / 読んだ本 / ★ / 知識 / 読書記録 / 設定）で、価格は上の切り替えへ移す', () => {
+test('価格チェックは別アプリ web/price/: 本の画面への行き来を持たず、本とは別の manifest・キャッシュを持つ', () => {
+  const price = readFileSync(join(WEB, 'price', 'index.html'), 'utf8');
+  assert.match(price, /<title>価格チェック<\/title>/);
+  assert.doesNotMatch(price, /<a [^>]*href=/, '本の画面へのリンクを持たない');
+  assert.doesNotMatch(price, /axis-switch|tabbar/);
+  assert.match(price, /<script type="module" src="app\.js">/);
+  const manifest = JSON.parse(readFileSync(join(WEB, 'price', 'manifest.webmanifest'), 'utf8'));
+  assert.equal(manifest.scope, './');
+  assert.equal(manifest.start_url, './');
+  assert.equal(manifest.short_name, '価格チェック');
+  const sw = readFileSync(join(WEB, 'price', 'sw.js'), 'utf8');
+  assert.match(sw, /const CACHE = 'price-v\d+'/, '本の画面のキャッシュ（bh-vNN）とは別');
+});
+
+test('NIH-286: 下のタブは読書メモの軸の 6 つ（ホーム / 読んだ本 / ★ / 知識 / 読書記録 / 設定）で、価格チェックは別アプリ', () => {
   const tabbar = index.match(/<nav class="tabbar"[^>]*>([\s\S]*?)<\/nav>/)[1];
   const tabs = [...tabbar.matchAll(/<a href="([^"]+)" data-tab="([^"]+)">[\s\S]*?<span>([^<]+)<\/span><\/a>/g)].map((m) => [m[1], m[2], m[3]]);
   assert.deepEqual(tabs, [
