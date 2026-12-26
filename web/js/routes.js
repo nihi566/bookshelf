@@ -15,7 +15,6 @@ import { linkPickerView } from './views/links.js';
 import { askView } from './views/ask.js';
 import { outlineNewView, outlineView, outlinesView } from './views/outlines.js';
 import { importView, kindleSyncBlock, settingsView } from './views/settings.js';
-import { wishlist } from './views/wishlist.js';
 import { purchased } from './views/purchased.js';
 import { records } from './views/records.js';
 import { thoughtsView } from './views/thoughts.js';
@@ -28,7 +27,6 @@ const SITEMAP_GROUPS = [
   ['knowledge', '知識'],
   ['records', '読書記録'],
   ['settings', '設定'],
-  ['price', '価格'],
 ];
 
 /** ルートの正規表現から、そのまま開ける URL（#/ の後ろ）を取り出す。URL に値を含むルート（本 1 冊など）は null */
@@ -39,11 +37,10 @@ export function fixedPath(re) {
 
 /**
  * 「すべての画面」に並べる画面。ROUTES の URL に値を含まない画面を、タブごとにまとめる（画面を足すと自動で出る）。
- * 戻り値は [{ axis, title, pages: [{ href, name }] }]（中身の無い見出しは出さない）
+ * 戻り値は [{ title, pages: [{ href, name }] }]（中身の無い見出しは出さない）
  */
 export function siteMap() {
   return SITEMAP_GROUPS.map(([tab, title]) => ({
-    axis: axisOfTab(tab),
     title,
     pages: ROUTES.filter(([re, , t]) => t === tab && fixedPath(re) !== null).map(([re, , , name]) => ({ href: `#${fixedPath(re)}`, name })),
   })).filter((g) => g.pages.length);
@@ -58,13 +55,9 @@ const siteMapGroup = (g) => html`<div class="card stack">
 const siteMapView = {
   render() {
     const map = siteMap();
-    const side = (axis) => map.filter((g) => g.axis === axis).map(siteMapGroup);
     return html`<a class="back" href="#/settings">‹ 設定</a>
       <div class="page-head"><div><h1>すべての画面</h1><div class="sub">下のタブに無い画面も、ここから開けます</div></div></div>
-      <div class="section"><h2>本</h2></div>
-      ${side('memo')}
-      <div class="section"><h2>価格</h2></div>
-      ${side('price')}`;
+      ${map.map(siteMapGroup)}`;
   },
 };
 
@@ -73,8 +66,7 @@ export const ROUTES = [
   [/^\/$/, home, 'home', 'ホーム'],
   [/^\/books$/, books, 'books', '読んだ本'],
   [/^\/book\/(?<id>[\w-]+)$/, book, 'books'],
-  [/^\/wishlist$/, wishlist, 'price', '価格チェック'],
-  // 購入済みの本（価格チェックの一覧には出さず、ここに置く。入口は読んだ本）
+  // 購入済みの本（価格チェックは別アプリ price/ にあり、ここには出さない。入口は読んだ本）
   [/^\/purchased$/, purchased, 'books', '購入済みの本'],
   // 全ての点の一覧（点の専用ページ。言葉・意味で探せる）。入口はホームの点の数・読んだ本・知識の画面
   [/^\/search$/, search, 'books', '全ての点'],
@@ -137,27 +129,13 @@ function notFoundView(path) {
   };
 }
 
-// 上のバーで切り替える 2 つの軸（NIH-286）。価格チェックの画面が「価格」、ほかはすべて「本」。
-// 値はまだ開いていない軸の入口
-export const AXIS_HOME = Object.freeze({ memo: '#/', price: '#/wishlist' });
-const axisOfTab = (tab) => (tab === 'price' ? 'price' : 'memo');
-
-/**
- * 軸ごとに最後に開いた画面（hash）を覚え直した新しい表。切り替えで、その軸で見ていた画面に戻すため。
- * match は matchRoute の戻り値。どのルートにも合わない URL は覚えない（戻った先が「このページはありません」にならないように）
- */
-export function rememberAxisHash(last, match, hash) {
-  if (match.notFound) return last;
-  return { ...last, [match.axis]: hash || AXIS_HOME[match.axis] };
-}
-
-/** パスに合う画面・タブ・軸・URL の中の値。どれにも合わなければ、案内つきのホーム（notFound に開いたパス） */
+/** パスに合う画面・タブ・URL の中の値。どれにも合わなければ、案内つきのホーム（notFound に開いたパス） */
 export function matchRoute(path) {
   for (const [re, view, tab] of ROUTES) {
     const m = path.match(re);
-    if (m) return { view, tab, axis: axisOfTab(tab), params: m.groups || {} };
+    if (m) return { view, tab, params: m.groups || {} };
   }
-  return { view: notFoundView(path), tab: 'home', axis: 'memo', params: {}, notFound: path };
+  return { view: notFoundView(path), tab: 'home', params: {}, notFound: path };
 }
 
 // 思いつきを出している画面（受け箱・メモの一覧・点の検索）

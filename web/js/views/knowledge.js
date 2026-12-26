@@ -259,7 +259,7 @@ export const knowledge = {
           const purchased = inShelf({ book: b, marks: loadMarks(b, store) }, 'purchased');
           // 前方一致は続編・派生本のこともあるので言い切らず、欲しい本側の書名を見せる
           const label = found.exact ? (purchased ? '購入済み' : '欲しい本に登録済み') : `欲しい本に似た書名: ${b.title}`;
-          const href = purchased ? '#/purchased' : `#/wishlist?q=${encodeURIComponent(b.asin || b.title)}`;
+          const href = purchased ? '#/purchased' : `price/index.html#/wishlist?q=${encodeURIComponent(b.asin || b.title)}`;
           slot.innerHTML = String(html`<a class="badge wish ${found.exact ? '' : 'similar'}" href="${href}">${label}</a>`);
           // 書名が一致した欲しい本の ASIN が分かれば、検索ではなく商品ページを開く
           const amazon = card.querySelector('.rec-amazon');

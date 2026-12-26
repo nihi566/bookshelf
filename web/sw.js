@@ -1,6 +1,6 @@
 // オフラインでも開けるようにするサービスワーカー。
 // ネットワーク優先（更新をすぐ反映）で、つながらないときだけキャッシュを使う。
-const CACHE = 'bh-v43';
+const CACHE = 'bh-v44';
 const SHELL = [
   './',
   'index.html',
@@ -36,7 +36,6 @@ const SHELL = [
   'js/ask-actions.js',
   'js/views/outlines.js',
   'js/outline-actions.js',
-  'js/views/wishlist.js',
   'js/views/purchased.js',
   'js/wishlist-data.js',
   'core/model.js',

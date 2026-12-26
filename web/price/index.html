@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>価格チェック</title>
+  <meta name="description" content="スクレイピングした欲しい本の価格と、その履歴を見ます。">
+  <meta name="theme-color" content="#f7f4ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16181b" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="価格チェック">
+  <link rel="stylesheet" href="../css/app.css">
+</head>
+<body>
+  <!-- 本の画面とは別のアプリ。本の画面への行き来は持たない（上のバーは名前だけ） -->
+  <header class="topbar">
+    <span class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">価格チェック</span></span>
+  </header>
+  <main id="view" tabindex="-1">
+    <p class="loading">読み込み中…</p>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="loading">このアプリには JavaScript が必要です。</p></noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
