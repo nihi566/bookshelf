@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyImportedMarks, cleanupSyncedMarks, collectMarks, filterWishlist, findWishlistBook, formatPrice, inShelf, labelCounts, loadMarks, priceChange, priceTotal, shelfChipHidden, shelfCounts, marksFile, memoryStore, parseMarksFile, openWishlistFilters, parseWishlist, saveMarks, searchWishlist, tagCounts, titleKey, toggleMark, wishlistLabel, wishlistSummary, wishlistTitle } from '../web/core/wishlist.js';
+import { applyImportedMarks, cleanupSyncedMarks, collectMarks, filterWishlist, findWishlistBook, formatPrice, inShelf, labelCounts, loadMarks, dropStrip, priceChange, priceTotal, shelfChipHidden, shelfCounts, marksFile, memoryStore, parseMarksFile, openWishlistFilters, parseWishlist, saveMarks, searchWishlist, tagCounts, titleKey, toggleMark, wishlistLabel, wishlistSummary, wishlistTitle } from '../web/core/wishlist.js';
 
 test('wishlistTitle: 区切りの後ろが前半にもう入っている副題なら落とす（全角半角・空白の差は無視）', () => {
   assert.equal(
@@ -822,4 +822,20 @@ test('detailFilterCount: 「詳しい条件」に入れた条件のうち、効�
   assert.equal(detailFilterCount({ ...base, sort: 'title', tag: 'seen', price: 'drop', label: '新潮文庫', ku: true, kind: 'manga' }), 6);
   assert.equal(detailFilterCount({ ...base, min: '100', max: '500' }), 1, '価格の範囲は下限・上限で 1 つ');
   assert.equal(detailFilterCount({ ...base, max: '500' }), 1);
+});
+
+test('dropStrip: 値下がりした本だけを、新しい値下がり順（同じ日は下げ幅の大きい順）に最大 limit 冊返す', () => {
+  const mk = (asin, price, prev, changedAt, marks = {}) => ({ book: { asin, title: `本${asin}`, price, trend: { prev, changedAt, low: null } }, marks: { tag: '', kind: 'book', ...marks } });
+  const items = [
+    mk('A', 900, 1200, '2026-12-20T09:00:00'), // -300
+    mk('B', 1100, 1000, '2026-12-25T09:00:00'), // 値上がり
+    mk('C', 500, 1000, '2026-12-25T09:00:00'), // -500（最新）
+    mk('D', 800, 1000, '2026-12-25T09:00:00'), // -200（同日で C より小さい）
+    mk('E', 700, 1000, '2026-12-26T09:00:00', { tag: 'seen' }), // 読んだ本は価格を追わない
+    mk('F', null, 1000, '2026-12-26T09:00:00'), // 価格なし
+  ];
+  assert.deepEqual(dropStrip(items).map((d) => d.asin), ['C', 'D', 'A']);
+  assert.deepEqual(dropStrip(items, 2).map((d) => d.asin), ['C', 'D']);
+  assert.deepEqual(dropStrip(items)[0], { asin: 'C', title: '本C', price: 500, diff: -500, changedAt: '2026-12-25T09:00:00', book: items[2].book });
+  assert.deepEqual(dropStrip([]), []);
 });

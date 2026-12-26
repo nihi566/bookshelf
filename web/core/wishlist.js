@@ -386,6 +386,23 @@ export function priceChange(book, marks = null) {
 }
 
 /**
+ * 一覧の先頭に並べる「値下がりした本」（値下がりストリップ）。priceChange が値下がり（diff < 0）の本だけを、
+ * 値下がりした日の新しい順（同じ日は下げ幅の大きい順）に最大 limit 冊返す。item: { book, marks }
+ */
+export function dropStrip(items, limit = 12) {
+  const time = (iso) => {
+    const t = Date.parse(iso ?? '');
+    return Number.isFinite(t) ? t : 0;
+  };
+  return items
+    .map(({ book, marks }) => ({ book, change: priceChange(book, marks) }))
+    .filter(({ change }) => change && change.diff < 0)
+    .map(({ book, change }) => ({ asin: book.asin, title: book.title, price: book.price, diff: change.diff, changedAt: change.changedAt, book }))
+    .sort((a, b) => time(b.changedAt) - time(a.changedAt) || a.diff - b.diff)
+    .slice(0, limit);
+}
+
+/**
  * 価格推移の小さなグラフの座標。価格のある履歴（KU・取得できずは除く）を古い順に並べ、横は時刻の間隔、
  * 縦は価格（高いほど上）で width × height（周りに pad の余白）に収める。価格のある点が 2 つ未満なら null
  */

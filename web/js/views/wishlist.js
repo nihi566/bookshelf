@@ -3,7 +3,7 @@
 import { html, raw } from '../html.js';
 import { canSendMarks, companion, download } from '../services.js';
 import { bookSpine, toast } from '../ui.js';
-import { applyImportedMarks, bookmeterUrl, browserStore, cleanupSyncedMarks, collectMarks, detailFilterCount, filterWishlist, formatPrice, inShelf, KEYS, labelCounts, loadMarks, marksFile, memoryStore, openWishlistFilters, pageWishlist, parseMarksFile, priceChange, priceMarkCounts, PRICE_MARK_LABELS, priceStopReason, priceSparkline, priceTotal, readingLookup, saveMarks, shelfChipHidden, shelfCounts, TAG_FILTER_LABELS, TAG_LABELS, tagCounts, toggleMark, WISHLIST_PAGE_SIZE } from '../../core/wishlist.js';
+import { applyImportedMarks, bookmeterUrl, browserStore, cleanupSyncedMarks, collectMarks, detailFilterCount, dropStrip, filterWishlist, formatPrice, inShelf, KEYS, labelCounts, loadMarks, marksFile, memoryStore, openWishlistFilters, pageWishlist, parseMarksFile, priceChange, priceMarkCounts, PRICE_MARK_LABELS, priceStopReason, priceSparkline, priceTotal, readingLookup, saveMarks, shelfChipHidden, shelfCounts, TAG_FILTER_LABELS, TAG_LABELS, tagCounts, toggleMark, WISHLIST_PAGE_SIZE } from '../../core/wishlist.js';
 import { listBooks } from '../../core/model.js';
 import { isoDate } from '../../core/text.js';
 import { cachedWishlist, FEED_URL, FEED_WANTED_URL, loadWishlist } from '../wishlist-data.js';
@@ -88,6 +88,14 @@ function storedFilter(store, key, allowed) {
   return allowed.includes(v) ? v : 'all';
 }
 
+// 「詳しい条件」のシートの選択肢の一覧（標準の選択欄 <select> の代わり。1 つだけ選べるのでラジオボタン）。
+// 件数は renderItems が各行の文字（.wl-opt-label）に足す
+function choiceGroup(name, legend, options, current) {
+  return html`<fieldset class="wl-choice"><legend>${legend}</legend>${Object.entries(options).map(
+    ([value, label]) => html`<label class="wl-opt"><input type="radio" name="${name}" value="${value}" ${current === value ? 'checked' : ''}><span class="wl-opt-label" data-label="${label}">${label}</span></label>`
+  )}</fieldset>`;
+}
+
 function mountList(root, body, items, store, lastScraped) {
   const shelfCount = shelfCounts(items);
   // リンクから開いている間は保存済みのタグ・種別の絞り込みを使わず、変えても保存しない（次に普通に開けば保存値に戻る）
@@ -108,18 +116,22 @@ function mountList(root, body, items, store, lastScraped) {
     <div class="chips" role="group" aria-label="表示する分類">${Object.entries(SHELVES).map(([k, label]) => html`<button type="button" class="chip" data-wl-shelf="${k}" aria-pressed="${String(filters.shelf === k)}" ${shelfChipHidden(k, shelfCount[k], filters.shelf) ? 'hidden' : ''}>${shelfLabel(k, shelfCount[k])}</button>`)}</div>
     <div class="search-box wl-search" role="search"><input type="search" id="wl-q" value="${filters.q}" placeholder="書名・出版社（レーベル）・ASIN で絞り込む" aria-label="書名・出版社（レーベル）・ASIN で絞り込む（空白で区切ると全部を含むもの）" autocomplete="off"></div>
     <div class="chips wl-quick"><button type="button" class="chip" id="wl-drop" aria-pressed="${String(filters.price === 'drop')}">値下がりした</button></div>
-    <details class="wl-filters" id="wl-filters"><summary id="wl-filters-summary">詳しい条件</summary>
-    <div class="wl-controls">
-      <label class="wl-field"><span>並べ替え</span><select id="wl-sort">${Object.entries(SORTS).map(([k, label]) => html`<option value="${k}" ${filters.sort === k ? 'selected' : ''}>${label}</option>`)}</select></label>
-      <label class="wl-field"><span>タグ</span><select id="wl-tag">${Object.entries(TAG_FILTER_LABELS).map(([k, label]) => html`<option value="${k}" ${filters.tag === k ? 'selected' : ''}>${label}</option>`)}</select></label>
-      <label class="wl-field"><span>価格の印</span><select id="wl-price-mark">${Object.entries(PRICE_MARK_LABELS).map(([k, label]) => html`<option value="${k}" ${filters.price === k ? 'selected' : ''}>${label}</option>`)}</select></label>
-      <label class="wl-field wl-label"><span>出版社（書名のレーベル）</span><select id="wl-label"><option value="">すべて</option>${labels.map((label) => html`<option value="${label}" ${filters.label === label ? 'selected' : ''}>${label}</option>`)}</select></label>
-      <label class="wl-field wl-price"><span>価格（円）</span><span class="row"><input type="number" id="wl-min" inputmode="numeric" min="0" value="${filters.min}" placeholder="下限" aria-label="価格の下限（円）"><span aria-hidden="true">〜</span><input type="number" id="wl-max" inputmode="numeric" min="0" value="${filters.max}" placeholder="上限" aria-label="価格の上限（円）"></span></label>
-      <label class="wl-check"><input type="checkbox" id="wl-ku" ${filters.ku ? 'checked' : ''}> Kindle Unlimited のみ</label>
-    </div>
-    <div class="chips" role="group" aria-label="種別">${[['all', 'すべて'], ['manga', 'マンガ'], ['book', '本']].map(([k, label]) => html`<button type="button" class="chip" data-wl-kind-filter="${k}" aria-pressed="${String(filters.kind === k)}">${label}</button>`)}</div>
-    </details>
+    <div class="wl-filters-bar"><button type="button" class="btn" id="wl-filters-summary" aria-haspopup="dialog" aria-controls="wl-sheet">詳しい条件</button></div>
+    <dialog class="sheet wl-sheet" id="wl-sheet" aria-labelledby="wl-sheet-title">
+      <div class="wl-sheet-body">
+        <div class="row spread"><h2 id="wl-sheet-title">詳しい条件</h2><button type="button" class="btn small" id="wl-sheet-close">閉じる</button></div>
+        ${choiceGroup('wl-sort', '並べ替え', SORTS, filters.sort)}
+        ${choiceGroup('wl-tag', 'タグ', TAG_FILTER_LABELS, filters.tag)}
+        ${choiceGroup('wl-price-mark', '価格の印', PRICE_MARK_LABELS, filters.price)}
+        ${choiceGroup('wl-label', '出版社（書名のレーベル）', { '': 'すべて', ...Object.fromEntries(labels.map((l) => [l, l])) }, filters.label)}
+        <label class="wl-field wl-price"><span>価格（円）</span><span class="row"><input type="number" id="wl-min" inputmode="numeric" min="0" value="${filters.min}" placeholder="下限" aria-label="価格の下限（円）"><span aria-hidden="true">〜</span><input type="number" id="wl-max" inputmode="numeric" min="0" value="${filters.max}" placeholder="上限" aria-label="価格の上限（円）"></span></label>
+        <label class="wl-check"><input type="checkbox" id="wl-ku" ${filters.ku ? 'checked' : ''}> Kindle Unlimited のみ</label>
+        <div class="chips" role="group" aria-label="種別">${[['all', 'すべて'], ['manga', 'マンガ'], ['book', '本']].map(([k, label]) => html`<button type="button" class="chip" data-wl-kind-filter="${k}" aria-pressed="${String(filters.kind === k)}">${label}</button>`)}</div>
+        <div class="wl-sheet-foot"><button type="button" class="btn primary" id="wl-sheet-done">結果を見る</button></div>
+      </div>
+    </dialog>
     <p class="notice err wl-price-error" id="wl-price-error" role="alert" hidden>価格の下限が上限より大きいため、価格の条件は使っていません。</p>
+    <section class="wl-strip" id="wl-strip" aria-label="値下がりした本" hidden><ul class="wl-strip-list" id="wl-strip-list"></ul></section>
     <div class="row spread wl-count-row"><p id="wl-count" aria-live="polite"></p><button type="button" class="btn small" id="wl-reset" hidden>条件をクリア</button></div>
     <ul class="wl-list" id="wl-list"></ul>
     <div class="row" style="margin-top:12px"><button type="button" class="btn" id="wl-more" hidden></button><button type="button" class="btn" id="wl-more-all" hidden></button></div>
@@ -135,6 +147,25 @@ function mountList(root, body, items, store, lastScraped) {
 
   const $ = (id) => body.querySelector(`#${id}`);
   const list = $('wl-list');
+  const sheet = $('wl-sheet');
+  const choices = (name) => body.querySelectorAll(`input[name="${name}"]`);
+  // 選択肢の文字に件数を足す（count は選択肢の値から件数を返す）
+  const setCounts = (name, count) => {
+    for (const input of choices(name)) input.nextElementSibling.textContent = `${input.nextElementSibling.dataset.label}（${count(input.value)}）`;
+  };
+  const setChoice = (name, value) => {
+    for (const input of choices(name)) input.checked = input.value === value;
+  };
+  // 値下がりストリップ。同じ本の並びなら描き直さない（検索の 1 文字ごとに滑り込みをやり直さない）
+  const strip = $('wl-strip');
+  let stripKey = '';
+  const renderStrip = (drops) => {
+    strip.hidden = drops.length === 0;
+    const key = drops.map((d) => `${d.asin}:${d.price}`).join(',');
+    if (key === stripKey) return;
+    stripKey = key;
+    $('wl-strip-list').innerHTML = String(html`${drops.map((d, i) => stripCard(d, i))}`);
+  };
   // 一覧は先頭から shown 件だけ描く（絞り込み・並べ替えのたびに 1 ページ目に戻し、タグ・★の付け外しでは今の件数を保つ）
   let current = []; // いまの条件で絞り込んだ全件（「さらに表示」で続きを足すときに使う）
   let shelfTotal = 0; // いまの分類（すべて/Kindle/…）の冊数
@@ -170,14 +201,14 @@ function mountList(root, body, items, store, lastScraped) {
     const inCurrentShelf = items.filter((item) => inShelf(item, filters.shelf));
     shelfTotal = inCurrentShelf.length;
     const counts = tagCounts(inCurrentShelf);
-    for (const option of $('wl-tag').options) option.textContent = `${TAG_FILTER_LABELS[option.value]}（${counts[option.value]}）`;
+    setCounts('wl-tag', (v) => counts[v]);
     const priceMarks = priceMarkCounts(inCurrentShelf);
-    for (const option of $('wl-price-mark').options) option.textContent = `${PRICE_MARK_LABELS[option.value]}（${priceMarks[option.value]}）`;
+    setCounts('wl-price-mark', (v) => priceMarks[v]);
     // 最初の画面から 1 回で値下がりした本だけに絞れる入口（「価格の印」の「値下がりした」と同じ条件。NIH-420）
     $('wl-drop').textContent = `値下がりした（${priceMarks.drop}）`;
     $('wl-drop').setAttribute('aria-pressed', String(filters.price === 'drop'));
     const perLabel = new Map(labelCounts(inCurrentShelf));
-    for (const option of $('wl-label').options) option.textContent = option.value ? `${option.value}（${perLabel.get(option.value) || 0}）` : `すべて（${inCurrentShelf.length}）`;
+    setCounts('wl-label', (v) => (v ? perLabel.get(v) || 0 : inCurrentShelf.length));
     // 「購入済み」タグの付け外しで分類の件数が変わる（0 冊になった分類は隠し、1 冊以上になれば出す）
     const shelves = shelfCounts(items);
     for (const b of body.querySelectorAll('[data-wl-shelf]')) {
@@ -188,6 +219,8 @@ function mountList(root, body, items, store, lastScraped) {
     // 折りたたんでいても、効いている「詳しい条件」があると分かるように見出しに数を出す（NIH-406）
     const detail = detailFilterCount(filters);
     $('wl-filters-summary').textContent = detail ? `詳しい条件（${detail} 件を指定中）` : '詳しい条件';
+    $('wl-sheet-done').textContent = `${r.items.length} 件を見る`;
+    renderStrip(filters.price === 'drop' ? [] : dropStrip(inCurrentShelf));
     $('wl-reset').hidden = !(filters.q.trim() || filters.ku || filters.min !== '' || filters.max !== '' || filters.tag !== 'all' || filters.kind !== 'all' || filters.label || filters.price !== 'all' || filters.sort !== 'default');
     $('wl-empty').hidden = r.items.length !== 0;
     list.innerHTML = String(html`${showPaging(inCurrentShelf.length).visible.map(row)}`);
@@ -255,7 +288,7 @@ function mountList(root, body, items, store, lastScraped) {
     if (!btn) return;
     if (btn.id === 'wl-drop') {
       filters.price = filters.price === 'drop' ? 'all' : 'drop';
-      $('wl-price-mark').value = filters.price;
+      setChoice('wl-price-mark', filters.price);
       return refilter();
     }
     if (btn.dataset.wlShelf) {
@@ -276,10 +309,10 @@ function mountList(root, body, items, store, lastScraped) {
       saveFilter(KEYS.tagFilter, null);
       saveFilter(KEYS.kindFilter, null);
       $('wl-q').value = $('wl-min').value = $('wl-max').value = '';
-      $('wl-sort').value = 'default';
-      $('wl-tag').value = 'all';
-      $('wl-label').value = '';
-      $('wl-price-mark').value = 'all';
+      setChoice('wl-sort', 'default');
+      setChoice('wl-tag', 'all');
+      setChoice('wl-label', '');
+      setChoice('wl-price-mark', 'all');
       $('wl-ku').checked = false;
       setPressed('data-wl-kind-filter', 'all');
       refilter();
@@ -322,10 +355,22 @@ function mountList(root, body, items, store, lastScraped) {
     if (typed) $(id).addEventListener('compositionend', apply);
   };
   onInput('wl-q', 'q');
-  onInput('wl-sort', 'sort');
-  onInput('wl-tag', 'tag');
-  onInput('wl-label', 'label');
-  onInput('wl-price-mark', 'price');
+  // 並べ替え・タグ・価格の印・出版社は、シートの選択肢（ラジオ）を選んだ時点で絞り込む
+  const choiceKeys = { 'wl-sort': 'sort', 'wl-tag': 'tag', 'wl-label': 'label', 'wl-price-mark': 'price' };
+  sheet.addEventListener('change', (e) => {
+    const key = choiceKeys[e.target.name];
+    if (!key) return;
+    filters[key] = e.target.value;
+    if (key === 'tag') saveFilter(KEYS.tagFilter, filters.tag === 'all' ? null : filters.tag);
+    refilter();
+  });
+  // 下から出るシートの開閉。外側（暗い所）を押す・「結果を見る」・Esc で閉じ、閉じたら開いたボタンへフォーカスが戻る（dialog の標準の動き）
+  $('wl-filters-summary').addEventListener('click', () => sheet.showModal());
+  $('wl-sheet-close').addEventListener('click', () => sheet.close());
+  $('wl-sheet-done').addEventListener('click', () => sheet.close());
+  sheet.addEventListener('click', (e) => {
+    if (e.target === sheet) sheet.close();
+  });
   onInput('wl-min', 'min');
   onInput('wl-max', 'max');
   onInput('wl-ku', 'ku', (el) => el.checked);
@@ -341,6 +386,8 @@ function mountList(root, body, items, store, lastScraped) {
   };
   list.addEventListener('load', dropCover, true);
   list.addEventListener('error', dropCover, true);
+  strip.addEventListener('load', dropCover, true);
+  strip.addEventListener('error', dropCover, true);
 
   function exportMarks() {
     const s = collectMarks(items, store);
@@ -456,6 +503,14 @@ function tagBadge(marks, value) {
 
 // 1 行の既定の表示は書名・価格・推移・主な印だけにし、タグの付け外し・★・読書メーター・履歴は行ごとの折りたたみに入れる（NIH-408）。
 // open: 描き直しの前に開いていた行か（タグを押すと一覧を描き直すため、開いたまま戻す）
+// 値下がりストリップの 1 冊。一覧の行と同じく Amazon で開く。順に滑り込む遅れは --i（CSS）で付ける
+function stripCard({ asin, title, price, diff, changedAt, book }, i) {
+  const d = new Date(changedAt ?? NaN);
+  const when = Number.isNaN(d.getTime()) ? '' : `（${d.getMonth() + 1}/${d.getDate()}）`;
+  const inner = html`${bookSpine(book, 'wl-cover')}<span class="wl-strip-title">${title}</span><span class="wl-strip-price">¥${price.toLocaleString('ja-JP')}</span><span class="badge down">↓ ¥${Math.abs(diff).toLocaleString('ja-JP')}</span><span class="wl-strip-when">${when ? `${when.slice(1, -1)} に値下がり` : '値下がり'}</span>`;
+  return html`<li style="--i:${i}">${asin ? html`<a class="wl-strip-card" href="https://www.amazon.co.jp/dp/${asin}" target="_blank" rel="noopener noreferrer" aria-label="${title}（Amazon で開く）">${inner}</a>` : html`<div class="wl-strip-card">${inner}</div>`}</li>`;
+}
+
 function itemRow({ book, marks, reading }, open = false) {
   const cover = bookSpine(book, 'wl-cover');
   const value = parseInt(marks.rating, 10) || 0;
